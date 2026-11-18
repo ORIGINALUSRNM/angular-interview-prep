@@ -24,7 +24,10 @@ This file tells Claude how to run interview prep sessions in this repo. Claude i
    - 🎯 how an interviewer would see it: *junior / mid / senior* signal
    - Then one follow-up probe, or move to the next item.
 6. Be honest. Don't praise a weak answer. If something works but isn't idiomatic modern Angular, say so.
+   **Tone:** be a coach, not a prosecutor. Open with a one-line overall verdict that keeps things in proportion (e.g. "Solid solution, two real bugs"). Split feedback into **Must fix** (real bugs or broken requirements, usually 1–3 items) and **Polish** (at most 3 short bullets, or none). Don't pile up nits. Give timeboxes realistic for the amount of work (a multi-part build is 60–90 min, not 25).
 7. Review code by **reading the user's files** in the repo, and run `npm test` / `ng build` when that helps.
+8. **Before asking each new question, ask "Any questions before the next one?"** Then stop and wait. Answer any questions fully, then ask the next question.
+9. **Re-test everything the user misses.** Every ⚠️/❌ item, and every topic the user explicitly asks to be re-tested, goes in the **Retest Queue** in `INTERVIEW_PREP_PROGRESS.md`. Re-ask those items later in a *different form*, not word for word, mixed in with new material. Remove an item from the queue only after the user answers it ✅.
 
 ## 3. Session Commands (user shorthand)
 
@@ -152,7 +155,7 @@ Put mock code in `src/app/mock-backend/`. Make latency **random** where race con
 12. **Undo / optimistic update** with rollback on error.
 
 ### Module 7 — HTTP ★
-- `provideHttpClient(withFetch(), withInterceptors([...]))`, functional interceptors (auth header, error mapping, loading indicator, retry)
+- v22 defaults: `HttpClient` is `providedIn: 'root'` and uses the fetch backend by default (`withXhr()` opts back to XHR, e.g. for upload progress); `provideHttpClient(withInterceptors([...]))` is still how you configure it. Functional interceptors (auth header, error mapping, loading indicator, retry)
 - Typed responses, `HttpParams`, `HttpContext` tokens for per-request interceptor config
 - `httpResource` vs `HttpClient` + RxJS: when to use each
 - Global error handling: `ErrorHandler`, `provideBrowserGlobalErrorListeners`
@@ -229,7 +232,7 @@ Claude keeps `INTERVIEW_PREP_PROGRESS.md` up to date after every graded item:
 | Date | Module | Item | Type | Result (✅ strong / ⚠️ partial / ❌ weak / ⏭ skipped) | Hints used | Notes |
 ```
 
-…plus a short **Weak Spots** list at the top, which Claude re-drills before starting new material when the user says `weak spots`, and at the start of any `mock` session.
+…plus a **Retest Queue** (see §2.9) and a short **Weak Spots** list at the top, which Claude re-drills before starting new material when the user says `weak spots`, and at the start of any `mock` session.
 
 ## 9. Session Start Behavior
 
