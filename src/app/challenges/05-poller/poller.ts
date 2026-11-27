@@ -16,7 +16,7 @@ type PollState =
   selector: 'app-poller',
   template: `
     <h2>I am the poller!</h2>
-    <p>
+    <div>
       @if (state(); as s) {
         <button (click)="togglePolling()">{{ s.status === 'paused' ? 'Start' : 'Stop' }}</button>
         @if (s.status === 'loading') {
@@ -30,7 +30,7 @@ type PollState =
           }
         }
       }
-    </p>
+    </div>
   `,
   host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
@@ -52,7 +52,11 @@ export class Poller {
           case 'paused':
             return { status: 'paused', data: acc.status === 'loading' ? null : acc.data };
           case 'resuming':
-            return { status: 'resuming', data: acc.status === 'loading' ? null : acc.data };
+            if (acc.status !== 'loading' && acc.data) {
+              return { status: 'resuming', data: acc.data };
+            } else {
+              return { status: 'loading' };
+            }
         }
       }, this.INITIAL_STATE),
     ),

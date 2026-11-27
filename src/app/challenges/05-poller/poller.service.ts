@@ -12,6 +12,8 @@ import {
   switchMap,
   EMPTY,
   startWith,
+  retry,
+  delay,
 } from 'rxjs';
 import { toObservable } from '@angular/core/rxjs-interop';
 
@@ -30,6 +32,8 @@ export type PollResult =
 
 @Service()
 export class PollerService {
+  private readonly DEFAULT_INTERVAL = 5000;
+
   private http = inject(HttpClient);
 
   private active = signal(true);
@@ -45,14 +49,20 @@ export class PollerService {
   readonly poller: Observable<PollResult> = toObservable(this.active).pipe(
     switchMap((on) =>
       on
-        ? timer(0, 5000).pipe(
+        ? timer(0, this.DEFAULT_INTERVAL).pipe(
             exhaustMap(() =>
               this.http.get<PollResponse>(`/api/metrics`).pipe(
-                tap((res) => console.log('poll response: ', res)),
+                retry({
+                  count: 5,
+                  delay: (error, retryCount) => {
+                    console.log('retrying in.. ', 2 ** retryCount * 500);
+                    return timer(2 ** retryCount * 500);
+                  },
+                }),
                 map((res): PollResult => ({ status: 'live', data: res })),
-                catchError((error: HttpErrorResponse) =>
-                  of<PollResult>({ status: 'error', error }),
-                ),
+                catchError((error: HttpErrorResponse) => {
+                  return of<PollResult>({ status: 'error', error });
+                }),
               ),
             ),
             startWith<PollResult>({ status: 'resuming' }),

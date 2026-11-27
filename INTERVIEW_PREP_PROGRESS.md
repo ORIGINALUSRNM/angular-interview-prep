@@ -7,6 +7,8 @@ Re-ask these later in a different form. Remove an item only after a ✅ answer.
 - [ ] **`new HttpParams()` question** *(user requested)*: immutability (`.set()` returns a new instance), conditional building, `fromObject`/`fromString`, custom encoder, vs the object shorthand
 - [ ] Operator order in a pipe: values flow top to bottom (`startWith` before `map` gets transformed)
 - [ ] Arrow function returning an object literal needs `({ ... })`
+- [ ] TS discriminated-union narrowing: check `status` before reading variant-only fields; literal widening (`of<T>(...)` / annotate callback return)
+- [ ] Verbal: why `exhaustMap` for polling vs `switchMap`/`concatMap`/`mergeMap` (asked as Ch05 follow-up)
 - [ ] `takeUntilDestroyed`: injection context vs passing `DestroyRef`, when you need it vs `toSignal`/async pipe/resource *(user requested)*
 - [ ] Constructor vs `ngOnInit`: why inputs aren't available yet, and that `ngOnInit` runs before first render
 - [ ] Calling signals in templates/TS (`name()` vs `name`)
@@ -21,8 +23,7 @@ Re-ask these later in a different form. Remove an item only after a ✅ answer.
 - [ ] Modeling async UI state as stream-emitted values: `startWith(loading)` + `map(loaded)` + `catchError(of(error))` inside `switchMap` (answer shown 2026-11-24; retest in a different scenario)
 
 ## Planned Next (user requested)
-1. Ch05 Live Status Poller (RxJS streams), in progress
-2. Ch06 HTTP interceptors challenge
+1. Ch06 HTTP interceptors challenge (next)
 
 ## Weak Spots
 - Injector hierarchy: eager vs lazy module providers, root vs route vs component providers (M5)
@@ -48,3 +49,4 @@ Re-ask these later in a different form. Remove an item only after a ✅ answer.
 | 2026-11-24 | M6 RxJS | Ch04 Typeahead (attempt 2) | Code | ⚠️ partial (big improvement) | 0 | Fixed: `catchError` moved inside the inner HTTP observable, so the stream survives errors (demonstrated in code; verbal "why" still to answer); a single status union drives `@switch` with an idle default. Still open: a short term sets 'loading' and then 'loaded' with `[]` → "No results found" for 1 char or empty input (user stuck on this); still no `HttpParams`. Polish: status still pushed via `tap`/`catchError` side effects, and the fetch method mutates component state; `distinctUntilChanged` blocks retrying the same term after an error; typos and unused imports. |
 | 2026-11-24 | M6 RxJS | Ch04 Typeahead: derive state in the stream (`startWith` inside `switchMap`) | Code | ❌ answer shown | — | User designed the discriminated-union state type themselves but didn't see how one inner observable can emit loading and then the result. Answer: `fetch().pipe(map→loaded, startWith(loading), catchError→of(error))`, short term → `of(idle)`, `toSignal` `initialValue`, `HttpParams` via `params`. Retest in a different form (e.g. autosave "Saving…/Saved" or a polling status). |
 | 2026-11-25 | M6 RxJS | Ch04 Typeahead (final) | Code | ✅ working (with answer assistance) | answer shown for `startWith` pattern | Final: derived `SearchState` via `switchMap` → `of(idle)` / `fetch.pipe(map, startWith, catchError)`, `params`, `initialValue`, `@switch` with narrowing. Leftovers: debug `JSON:` line, unused `loadingState` signal and imports, typos. Struggled with syntax/typing (pipe parens, `({})`, operator order) more than design. Discussed `params` vs `HttpParams`, URL encoding, explicit types at boundaries. User wants a full redo later. |
+| 2026-11-27 | M6 RxJS | Ch05 Live Status Poller | Code | ✅ meets requirements (heavy coaching on TS) | named `scan` and `startWith` placement when asked; several TS/syntax diagnoses | Strong design: `toObservable(active)` → `switchMap` on/off, `timer(0,5000)` + `exhaustMap` (no overlap, drop policy justified), inner `retry({count, delay: 2**n*500})` before inner `catchError` (option A: silent retry), `startWith(resuming)` on the timer branch, `scan` reducer into `PollState` union carrying the last good data, handled the paused/resuming-before-first-data edges (better than Claude's suggestion). Polish: pause control split between service `active` and component flag (root singleton outlives component); error copy says "Retrying" after retries are exhausted; unused imports and console.logs. Difficulty was oversized (~8/10). User got very frustrated with TS literal widening and parens. |

@@ -10,10 +10,11 @@
 4. **No overlap:** at most one request in flight at a time. If a tick fires while a request is still pending, don't start a second one. You choose the policy (drop, queue, …) and justify it.
 5. **Errors:**
    - A failed request must not stop polling.
-   - Keep showing the last good data, with an error indicator.
-   - Retry with exponential backoff: 1 s → 2 s → 4 s … capped at 30 s.
+   - Retry **silently** with exponential backoff (1 s → 2 s → 4 s …), keeping the last good data visible.
+   - Show the error indicator only **once retries are exhausted**. Polling continues on the next tick.
    - The first success returns to the normal 5 s schedule.
-6. **Distinct UI states:** initial loading · live · paused · error/retrying (with last good data still visible).
+   - *(Clarified 2026-11-27: chose "retry before `catchError`". Showing the indicator **while** retrying is a stretch goal.)*
+6. **Distinct UI states:** initial loading · live · paused · error (with last good data still visible).
 
 ## Acceptance criteria (what gets checked)
 - The console shows a request on load, then one about every 5 s.
@@ -31,6 +32,7 @@
 ## Stretch
 1. A "Next refresh in Ns" countdown.
 2. A "Refresh now" button that fetches immediately and restarts the 5 s timer.
+3. Show a "Retrying (attempt N)…" indicator **while** retrying (emit the error state, then rethrow so `retry` still sees it).
 
 ## Mock backend notes
 - Latency is usually 300–1500 ms, but ~15% of requests are slow (6–8 s).
